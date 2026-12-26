@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#333333">
+<title>塔·未渊</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg">
+<link rel="apple-touch-icon" href="icon.svg">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:#141414;color:#e6e6e6;font-size:14px;line-height:1.5;padding-bottom:66px}
+header{position:sticky;top:0;z-index:10;background:#2b2b2b;padding:10px 14px;border-bottom:1px solid #444;display:flex;align-items:baseline;gap:10px}
+header h1{margin:0;font-size:17px;font-weight:600;letter-spacing:1px}
+header .sub{font-size:11px;color:#999}
+main{padding:12px}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#2b2b2b;border-top:1px solid #444;z-index:10}
+nav button{flex:1;background:none;border:0;color:#999;padding:8px 2px;font-size:11px;display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer;font-family:inherit}
+nav button.on{color:#e6b422}
+nav button .ico{font-size:18px;line-height:1}
+.card{background:#1e1e1e;border:1px solid #333;border-radius:10px;padding:12px;margin-bottom:12px}
+.card h3{margin:0 0 8px;font-size:14px;color:#e6b422;font-weight:600}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px}
+label{font-size:12px;color:#999}
+select,input,textarea{background:#262626;color:#e6e6e6;border:1px solid #444;border-radius:6px;padding:6px 8px;font-size:13px;font-family:inherit}
+select:focus,input:focus{outline:1px solid #e6b422}
+input[type=number]{width:70px}
+button.btn{background:#e6b422;color:#141414;border:0;border-radius:6px;padding:8px 14px;font-size:13px;font-weight:600;cursor:pointer;font-family:inherit}
+button.btn:active{opacity:.8}
+button.ghost{background:#2a2a2a;color:#e6e6e6;border:1px solid #444}
+button.small{padding:4px 10px;font-size:12px}
+table{border-collapse:collapse;width:100%;font-size:12px;margin:4px 0}
+th,td{border:1px solid #3a3a3a;padding:4px 6px;text-align:left;vertical-align:top}
+th{background:#2a2a2a;color:#e6b422;font-weight:600}
+tr:nth-child(even) td{background:#1a1a1a}
+.note{background:#2a2418;border-left:3px solid #c90;padding:6px 10px;margin:6px 0;font-size:12px;color:#ccc;border-radius:0 6px 6px 0}
+.tag{display:inline-block;background:#2a2a2a;border:1px solid #444;border-radius:4px;padding:1px 6px;font-size:11px;margin:1px 2px}
+.tag.C{border-color:#777}.tag.R{border-color:#4a8}.tag.S{border-color:#48c}.tag.SR{border-color:#a4c}.tag.SSR{border-color:#c90;color:#e6b422}
+.result{background:#262016;border:1px solid #4a3d1a;border-radius:8px;padding:10px;margin-top:8px;font-size:13px}
+.member{background:#1a1a1a;border:1px solid #333;border-radius:8px;padding:10px;margin-bottom:10px}
+.member .mhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.member .mhead b{color:#e6b422}
+.slot{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0}
+.slot .w{background:#262626;border:1px solid #444;border-radius:6px;padding:4px 8px;font-size:12px}
+.slot .w.empty{color:#555;border-style:dashed}
+.searchbox{width:100%;margin-bottom:10px;padding:10px 12px;font-size:14px}
+details{margin-bottom:8px;border:1px solid #333;border-radius:8px;overflow:hidden}
+details summary{padding:8px 12px;background:#2a2a2a;cursor:pointer;font-size:13px;font-weight:600;color:#e6b422;list-style:none}
+details summary::-webkit-details-marker{display:none}
+details summary::before{content:"▸ ";color:#999}
+details[open] summary::before{content:"▾ "}
+details .body{padding:8px 10px}
+mark{background:#e6b422;color:#141414;border-radius:2px;padding:0 2px}
+.hint{font-size:11px;color:#777;margin-top:4px}
+</style>
+</head>
+<body>
+<header><h1>塔·未渊</h1><span class="sub">主持人工具</span></header>
+<main id="view"></main>
+<nav>
+  <button data-tab="lookup" class="on"><span class="ico">📖</span>速查</button>
+  <button data-tab="random"><span class="ico">🎲</span>随机</button>
+  <button data-tab="party"><span class="ico">👥</span>队伍</button>
+  <button data-tab="save"><span class="ico">💾</span>存档</button>
+</nav>
+<script>
+/* ========== 数据 ========== */
+const ROLES = {
+  1:{name:'屠杀者',type:'刀',story:'寻仇',words:'刻痕/旧物/别人的刀/家乡记号'},
+  2:{name:'蓄谋者',type:'箭',story:'赎罪',words:'药草味/旧伤/当年丢下同伴的地方'},
+  3:{name:'酿药师',type:'药',story:'求生',words:'毒性发作/解药/病征'},
+  4:{name:'精锐者',type:'矛',story:'立名',words:'军令/荣誉/上级的话'},
+  5:{name:'求生者',type:'盾',story:'守护',words:'被困的人/约定/回家的路'}
+};
+const WEAPONS = [
+  [1,'刺客匕首',6,'刀'],[2,'铁短刀',5,'刀'],[3,'猎户弯刀',6,'刀'],[4,'生锈菜刀',4,'刀'],[5,'练习木刀',3,'刀'],
+  [6,'佣兵砍刀',7,'刀'],[7,'毒牙小刀',5,'刀'],[8,'精钢长刀',8,'刀'],[9,'双刃短剑',7,'刀'],[10,'血槽刀',8,'刀'],
+  [11,'破甲刀',7,'刀'],[12,'夜行刀',8,'刀'],[13,'连斩刀',7,'刀'],[14,'寒铁刀',9,'刀'],[15,'狂战刀',10,'刀'],
+  [16,'影袭刀',9,'刀'],[17,'血饮刀',10,'刀'],[18,'裁决刀',9,'刀'],[19,'龙牙刀',12,'刀'],[20,'永夜刀',11,'刀'],
+  [21,'木箭',5,'箭'],[22,'骨箭',6,'箭'],[23,'短弓',5,'箭'],[24,'猎弓',6,'箭'],[25,'钝头箭',4,'箭'],
+  [26,'连发弩',5,'箭'],[27,'毒箭',5,'箭'],[28,'长弓',7,'箭'],[29,'穿云箭',8,'箭'],[30,'追风弩',7,'箭'],
+  [31,'血羽箭',8,'箭'],[32,'破魔箭',8,'箭'],[33,'散射弩',6,'箭'],[34,'寒冰箭',9,'箭'],[35,'爆裂箭',10,'箭'],
+  [36,'幽影箭',9,'箭'],[37,'噬魂箭',10,'箭'],[38,'穿甲重箭',11,'箭'],[39,'星陨弓',13,'箭'],[40,'万箭弩',11,'箭'],
+  [41,'治疗药水',2,'药'],[42,'小毒瓶',3,'药'],[43,'石灰粉',2,'药'],[44,'兴奋剂',3,'药'],[45,'绷带卷',2,'药'],
+  [46,'腐蚀酸液',4,'药'],[47,'迷魂香',3,'药'],[48,'强效治疗药',3,'药'],[49,'剧毒药剂',4,'药'],[50,'狂暴药剂',4,'药'],
+  [51,'致盲粉',3,'药'],[52,'破法药剂',5,'药'],[53,'吸血药剂',4,'药'],[54,'冰霜瓶',5,'药'],[55,'亡灵药剂',6,'药'],
+  [56,'血怒药',6,'药'],[57,'净化药',5,'药'],[58,'瘟疫瓶',6,'药'],[59,'圣愈药',6,'药'],[60,'末日毒药',7,'药'],
+  [61,'木矛',5,'矛'],[62,'铁尖矛',6,'矛'],[63,'猎叉',6,'矛'],[64,'短投矛',5,'矛'],[65,'锈矛',7,'矛'],
+  [66,'训练矛',4,'矛'],[67,'骨矛',6,'矛'],[68,'长枪',8,'矛'],[69,'双头矛',7,'矛'],[70,'血槽矛',8,'矛'],
+  [71,'破盾矛',8,'矛'],[72,'夜叉矛',7,'矛'],[73,'狂战矛',9,'矛'],[74,'寒铁矛',10,'矛'],[75,'贯穿矛',11,'矛'],
+  [76,'血饮矛',10,'矛'],[77,'影矛',9,'矛'],[78,'不屈矛',10,'矛'],[79,'龙骑枪',13,'矛'],[80,'灭世矛',12,'矛'],
+  [81,'木盾',3,'盾'],[82,'铁皮盾',4,'盾'],[83,'圆盾',3,'盾'],[84,'尖刺盾',5,'盾'],[85,'藤蔓盾',4,'盾'],
+  [86,'破旧盾',3,'盾'],[87,'铜盾',4,'盾'],[88,'铁壁盾',5,'盾'],[89,'荆棘盾',4,'盾'],[90,'轻盾',5,'盾'],
+  [91,'血盾',5,'盾'],[92,'不屈盾',4,'盾'],[93,'镜面盾',4,'盾'],[94,'寒铁盾',6,'盾'],[95,'狂战盾',7,'盾'],
+  [96,'亡灵盾',5,'盾'],[97,'血饮盾',6,'盾'],[98,'圣光盾',5,'盾'],[99,'龙鳞盾',8,'盾'],[100,'永恒盾',7,'盾']
+].map(w=>({id:w[0],name:w[1],atk:w[2],type:w[3]}));
+
+const QUALITY_PROB = [['C',45],['R',30],['S',15],['SR',8],['SSR',2]];
+// 表10 SSR 行原文缺失，按"SSR两条效果"注记暂按 1 特性 + 2 效果
+const QUALITY_ROWS = {
+  C:{trait:0,effect:0}, R:{trait:0,effect:1}, S:{trait:1,effect:0},
+  SR:{trait:1,effect:1}, SSR:{trait:1,effect:2,tentative:true}
+};
+const TRAIT_POOL = ['☆攻击单位变x','反伤','无视','死倔','硬抗'];
+const TRAIT_VALUES = {
+  '☆攻击单位变x':{S:'x=2',SR:'x=2~3随机',SSR:'（原文缺失）'},
+  '反伤':{S:'15%',SR:'25%',SSR:'35%'},
+  '无视':{S:'1层',SR:'1层',SSR:'2层'},
+  '死倔':{S:'1血+免伤下一回合',SR:'同左',SSR:'同左'},
+  '硬抗':{S:'10%',SR:'20%',SSR:'30%'}
+};
+const EFFECT_POOL = ['中毒','补刀','吸血','残暴','亡灵意志','晕厥','回血','闪避','暴击率','暴击伤害'];
+const EFFECT_VALUES = {
+  '中毒':{R:'-1/2回合',SR:'-2/2回合',SSR:'-3/2回合'},
+  '补刀':{R:'+10%',SR:'+15%',SSR:'+20%'},
+  '吸血':{R:'5%',SR:'8%',SSR:'12%'},
+  '残暴':{R:'+5%',SR:'+8%',SSR:'+12%'},
+  '亡灵意志':{R:'1血1回合',SR:'1血1回合',SSR:'1血2回合'},
+  '晕厥':{R:'5%',SR:'10%',SSR:'15%'},
+  '回血':{R:'战后+2',SR:'战后+3',SSR:'战后+5'},
+  '闪避':{R:'8%',SR:'12%',SSR:'（原文缺失）'},
+  '暴击率':{R:'3%',SR:'5%',SSR:'8%'},
+  '暴击伤害':{R:'+60%',SR:'+75%',SSR:'+90%'}
+};
+const SKILLS = {
+  '屠杀者':['狂斩×150%','血刃×120%回伤害40%','破甲斩×140%无视硬抗','连斩×75%×2','处决(<30%×200%否则120%)','嗜血(刀攻+2三回合)'],
+  '蓄谋者':['精准射击×120%必暴','箭雨×70%随机2次','穿云箭×140%无视闪避','影步(闪避+30%，下回合箭攻+2)','追猎(标记+20%三回合)','连珠(本回合箭单位+1，额外50%伤害)'],
+  '酿药师':['剧毒瓶(中毒-3/3)','治疗药剂(回20%最大HP)','腐蚀液(×110%+中毒-2/2)','狂暴药剂(药攻+3三回合)','净化(清负面+回15%最大HP)','瘟疫(全体敌方中毒-2/2)'],
+  '精锐者':['突刺×140%暴击+30%','铁壁(受伤-50%当前回合)','贯穿×130%无视硬抗','反击姿态(受击反伤×80%当前回合)','战意(暴击+15%三回合)','致命一击×160%'],
+  '求生者':['盾击×110%+晕厥1回合','坚守(受伤-60%+回10%最大HP)','荆棘反伤(反伤+3固定伤害)','圣光(回25%最大HP)','庇护(单人硬抗+10%/全队受伤-20%)','不屈(本回合死倔1回合)']
+};
+const PASSIVES = {
+  '屠杀者':['刀攻+1','刀暴击+3%','补刀+10%','刀攻+2','击杀本场刀攻+1(叠3)','刀暴击+20%','刀吸血+1','刀攻+3','每回合首次刀攻必暴','刀攻击单位+1(每场限1)'],
+  '蓄谋者':['箭攻+1','箭暴击+5%','箭闪避+5%','箭攻+2','箭攻击单位+1(每场限1)','箭暴击+25%','箭攻+3','箭击中无视效果(仅该次)','第二击必暴','箭攻击单位+1(每场限1)'],
+  '酿药师':['药攻+1','药中毒+1','药回血+1','药攻+2','药中毒持续+1回合','药击中回血+2','药攻+3','药中毒+2','每回合回最大血1%','药攻击单位+1(每场限1)'],
+  '精锐者':['矛攻+1','矛暴击+5%','矛硬抗+1%','矛攻+2','矛暴击+20%','矛击中无视效果(仅该次)','矛攻+3','矛暴击+10%','矛击中获本回合闪避+30%(每场限1)','矛暴击追加30%伤'],
+  '求生者':['盾攻+1','最大HP+3','盾硬抗+2%','盾攻+2','盾命中后本回合结束仍存活回1血','最大HP+5','盾反伤+1','盾攻+3','受击回1血','最大HP+10且盾硬抗+3%']
+};
+const SUBLIMATIONS = {
+  '屠杀者':['真残暴(+50%攻，受击+100%不变)','狂怒(受击后攻+20%一回合)','虐杀机器(刀击中一敌+3血)'],
+  '蓄谋者':['多射击(箭攻击单位+1，额外50%)','箭塔(箭击中后随机移除自身一效果一回合)','精准射击(第二击必暴)'],
+  '酿药师':['不死(跳自身回合清所有效果获死倔2回合，一战一次)','生人勿近(敌攻自身则敌中毒-5/2回合)','混沌鸡尾酒(敌无法对自身加效果，但不可改武器)'],
+  '精锐者':['突刺术(击中获一次闪避)','毒头(击中敌40%晕1回合与中毒-1/3回合)','猎食时刻(击杀敌人按武器伤回血)'],
+  '求生者':['厮守终身(盾攻敌时受伤-40%一回合)','自愈(每回合+6血)','权威保护(血<10受击-50%)']
+};
+const EXP_CURVE = [10,17,29,49,84,142,242,411,699];
+
+const RULE_TABLES = [
+  {id:'t1',title:'表1 · 开局流程',headers:['步骤','内容'],rows:[
+    ['1','显示「游戏名：塔·未渊」'],
+    ['2','选模式：1 正常（单人） | 2 多人'],
+    ['3','选难度：1 简单 | 2 普通 | 3 困难 | 4 噩梦'],
+    ['4','单人：选角色→按类型随机开局武器入 I →序章→第 1 关'],
+    ['5','多人：人数（1. 2人 | 2. 3人 | 3. 4人）→各输名字（0 默认名）→岗位不重复→角色可重复→各随机开局武器→序章→第 1 关']
+  ]},
+  {id:'t2',title:'表2 · 难度倍率',note:'成长后乘；金币在掉落判定后乘；向下取整最低1。品质调整只作用掉落，开局武器纯随机不受影响。',headers:['难度','怪血/攻','金币','品质','其他'],rows:[
+    ['简单','×0.8','+20%','整体上移一档','—'],
+    ['普通','×1.0','×1.0','—','—'],
+    ['困难','×1.2','-10%','整体下移一档','—'],
+    ['噩梦','×1.5','-20%','整体下移一档','暴击/闪避/晕厥/中毒数值+20%']
+  ]},
+  {id:'t3',title:'表3 · 数字与显示规范',headers:['项','规则'],rows:[
+    ['编号','除多人填名字外，所有选项/行动/目标/强化/角色/升华/武器/设施/顺序重定一律显示编号，玩家只输数字'],
+    ['多目标','怪物编号 1、2、3…；输入「行动-目标」（如 1-1）'],
+    ['查看','用数字编号，输入后停留原界面'],
+    ['空状态','隐藏；常显武器栏 I / II / III、装备五槽（空显示「—」）'],
+    ['装备','获得后自动装备可用槽位，可手动换'],
+    ['查看/换装','仅在关卡界面，不推进回合；战斗内无查看无换装'],
+    ['血条','20格；玩家先■后\\；怪物先■后■；禁用■■■斜纹'],
+    ['溢出','HP>20 显示 20 格满+（HP-20）溢出值'],
+    ['升级回血','不回满，只回5%最大HP'],
+    ['最大 HP 提升','不自动加当前 HP（当前超上限压到新上限）；回血不超上限'],
+    ['初始值','HP20／最大 HP20／金币 0／魔法石 0／背包 30（含武器栏 3＋装备 5，可用 22 格）']
+  ]},
+  {id:'t4',title:'表4 · 五角色',headers:['角色','类型','故事线','敏感词'],rows:Object.values(ROLES).map(r=>[r.name,r.type,r.story,r.words])},
+  {id:'t5',title:'表5 · 经验曲线（每级所需，非累计）',note:'上限 10 级。经验来源：普通 1~3/精英 3~8/魔王 5~10，随关卡段位+1（1-20 基础 | 21-40+1 | 41-60+2 | 61-80+3）。多人击杀全额、其他存活取击杀者一半向下取整可为 0。战后统一结算。',headers:['升级','所需'],rows:EXP_CURVE.map((v,i)=>[`${i+1}→${i+2}`,String(v)])},
+  {id:'t6',title:'表6 · 角色被动（Lv1 即获第 1 条）',note:'叙事：升级一句体感短句；3/6/9级解锁技能一句顿悟/忆起；常驻被动不逐回合叙述；触发型半句带过；放技能加动作细节只描述已选；多人各自独立。',headers:['级','屠杀者','蓄谋者','酿药师','精锐者','求生者'],rows:Array.from({length:10},(_,i)=>[String(i+1),PASSIVES['屠杀者'][i],PASSIVES['蓄谋者'][i],PASSIVES['酿药师'][i],PASSIVES['精锐者'][i],PASSIVES['求生者'][i]])},
+  {id:'t7',title:'表7 · 技能池',note:'3/6/9级各随机抽1不重复；占回合替代攻击；冷却2回合=用后两回合冷却、第4回合可用；绑武器栏同类型最高攻；无对应类型不可用。',headers:['角色','技能池'],rows:Object.entries(SKILLS).map(([k,v])=>[k,v.map((s,i)=>`${i+1} ${s}`).join(' | ')])},
+  {id:'t8',title:'表8 · 升华',note:'魔王关胜利三选一；最多3个；条件武器栏须同时两件与角色类型一致武器，未满足不可选→该位换金币+20或回血+10；同类禁叠；满3后换金币+20或回血+10；条件失效暂不生效、恢复自动生效。',headers:['角色','升华池'],rows:Object.entries(SUBLIMATIONS).map(([k,v])=>[k,v.map((s,i)=>`${i+1} ${s}`).join(' | ')])},
+  {id:'t9',title:'表9 · 武器清单',note:'开局武器按角色类型随机：刀 1-20/箭 21-40/药 41-60/矛 61-80/盾 81-100；品质纯随机（C45%/R30%/S15%/SR8%/SSR2%），附特性/效果，入 I。',headers:['类型','编号','清单'],rows:['刀','箭','药','矛','盾'].map(t=>{
+    const ws=WEAPONS.filter(w=>w.type===t);
+    return [t,`${ws[0].id}-${ws[ws.length-1].id}`,ws.map(w=>`${w.id} ${w.name} ${w.atk}`).join(' | ')];
+  })},
+  {id:'t10',title:'表10 · 品质与条数',note:'最多1种特性，强化/设施/升华不得增加特性数量；SSR两条效果不重复同名。祭师附魔：可使0效果C/S武器或装备获得1条效果，不改变品质，C/S最多1条。',headers:['品质','特性','效果'],rows:[
+    ['C','0','0'],['R','0','1'],['S','1','0'],['SR','1','1'],['SSR','（原文缺失）','（原文缺失）']
+  ]},
+  {id:'t11',title:'表11 · 特性池（5 种）',note:'可叠加；蓄谋者5/10各自每场限1次。',headers:['类别','来源'],rows:[
+    ['☆攻击单位变x，每次100%','武器特性☆本身'],
+    ['额外+1 单位，每次 50%','蓄谋者 5 级、蓄谋者 10 级、技能连珠、升华多射击']
+  ]},
+  {id:'t12',title:'表12 · 效果池（10 种）与触发分类',note:'特性生效分类：☑硬抗/☑反伤/☑死倔/「回复」=被动常驻；☆攻击单位变x/☑无视=使用时生效。',headers:['触发方式','效果'],rows:[
+    ['命中即触发','中毒（防刷新）/吸血/补刀（目标HP<30%）'],
+    ['常驻被动','残暴/暴击率/暴击伤害'],
+    ['条件触发','亡灵意志（HP 将归 0 时）/+回血（战斗胜利后）'],
+    ['概率触发','晕厥（5%~15%）/闪避（5%~20%）']
+  ]},
+  {id:'t13',title:'表13 · 特性数值表',note:'武器特性上限60%（铁匠/祭师可升）；死倔固定不随品质变；☆每次100%伤害、x为整数。',headers:['特性','S','SR','SSR'],rows:TRAIT_POOL.map(t=>[t,TRAIT_VALUES[t].S,TRAIT_VALUES[t].SR,TRAIT_VALUES[t].SSR])},
+  {id:'t14',title:'表14 · 武器效果数值表',note:'约束：玩家侧总闪避/暴击率≤65%；☑只对效果生效，不无视特性/族群专属/变体。',headers:['效果','R','SR','SSR'],rows:EFFECT_POOL.map(e=>[e,EFFECT_VALUES[e].R,EFFECT_VALUES[e].SR,EFFECT_VALUES[e].SSR])},
+  {id:'t15',title:'表15 · 死倔规则',headers:['项','规则'],rows:[
+    ['触发','HP 将归 0 前生效，留 1 血+免伤下一回合'],
+    ['冷却','3 场战斗；须打赢敌人才推进；逃跑不计冷却，多等一关'],
+    ['不重叠','同栏三把武器共享冷却（用一次，其余带死倔武器一并冷却）'],
+    ['期间','可回血；亡灵意志必须被打死才结束，不自动死亡，x 回合内受伤保 1']
+  ]},
+  {id:'t16',title:'表16 · 装备系统',headers:['项','规则'],rows:[
+    ['五槽','头盔/护甲/饰品/靴子/手套'],
+    ['掉落','自动入槽；铁律：新装备不能替代旧的，武器栏/装备栏满时自动进背包'],
+    ['卖/丢','装备可卖 2 金/件或丢弃；仅黑商/药剂师处可卖'],
+    ['背包','个人上限 30（含武器栏 3+装备 5）；多人相同；共享背包固定 50 格（多人公共掉落/敏感道具/垃圾）'],
+    ['换装','查看背包界面内装备栏可直接装备，免费，不占回合'],
+    ['换武器','换下进背包；背包满时不会溢出才可换，会溢出则不可换，需先丢弃一件'],
+    ['属性','防御（物防/毒防） | 攻击%（每件独立≤30%） | 特性（最多 1，含专属「回复」） | 效果（按品质条数），四者独立'],
+    ['防御结算','被动；同属性伤害才减；分件累乘，例 100×(1-30%)×(1-25%)×(1-10%)；每件上限 30%，不是五件合计限制']
+  ]}
+];
+
+/* ========== 状态 ========== */
+const LS_CUR='tower_weiyuan_current', LS_SAVES='tower_weiyuan_saves';
+let state = loadCurrent() || {tab:'lookup', party:{mode:'single', difficulty:2, members:[]}, search:''};
+
+function loadCurrent(){ try{return JSON.parse(localStorage.getItem(LS_CUR))}catch(e){return null} }
+function saveCurrent(){ localStorage.setItem(LS_CUR, JSON.stringify(state)) }
+function loadSaves(){ try{return JSON.parse(localStorage.getItem(LS_SAVES))||[]}catch(e){return []} }
+function writeSaves(s){ localStorage.setItem(LS_SAVES, JSON.stringify(s)) }
+
+/* ========== 随机核心 ========== */
+function rollQuality(){
+  const r=Math.random()*100; let acc=0;
+  for(const [q,p] of QUALITY_PROB){ acc+=p; if(r<acc) return q; }
+  return 'C';
+}
+function randPick(arr){ return arr[Math.floor(Math.random()*arr.length)]; }
+function randPickN(arr,n){
+  const a=[...arr], out=[];
+  while(out.length<n && a.length){ out.push(a.splice(Math.floor(Math.random()*a.length),1)[0]); }
+  return out;
+}
+function rollTrait(quality){
+  const row=QUALITY_ROWS[quality];
+  if(!row || row.trait===0) return null;
+  const t=randPick(TRAIT_POOL);
+  return {name:t, value:TRAIT_VALUES[t][quality] || '?'};
+}
+function rollEffects(quality){
+  const row=QUALITY_ROWS[quality];
+  if(!row || row.effect===0) return [];
+  const picks=randPickN(EFFECT_POOL, row.effect);
+  return picks.map(e=>({name:e, value:EFFECT_VALUES[e][quality] || '?'}));
+}
+function rollWeaponForRole(roleIdx){
+  const role=ROLES[roleIdx];
+  const pool=WEAPONS.filter(w=>w.type===role.type);
+  const base=randPick(pool);
+  const q=rollQuality();
+  return {id:base.id, name:base.name, atk:base.atk, type:base.type, quality:q, trait:rollTrait(q), effects:rollEffects(q)};
+}
+function rollSkillsForRole(roleIdx){
+  const role=ROLES[roleIdx];
+  const pool=SKILLS[role.name];
+  return randPickN(pool, 3).map((s,i)=>({level:[3,6,9][i], name:s}));
+}
+function expToLevel(from, to){
+  if(to<=from) return 0;
+  let sum=0; for(let i=from-1; i<to-1; i++) sum+=EXP_CURVE[i];
+  return sum;
+}
+
+/* ========== 渲染 ========== */
+const view=document.getElementById('view');
+function el(html){ const d=document.createElement('div'); d.innerHTML=html.trim(); return d.firstChild; }
+function esc(s){ return String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c])); }
+
+function render(){
+  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on', b.dataset.tab===state.tab));
+  if(state.tab==='lookup') renderLookup();
+  else if(state.tab==='random') renderRandom();
+  else if(state.tab==='party') renderParty();
+  else if(state.tab==='save') renderSave();
+  saveCurrent();
+}
+
+/* ----- 速查 ----- */
+function renderLookup(){
+  const q=(state.search||'').trim().toLowerCase();
+  let html=`<input class="searchbox" id="search" placeholder="搜索规则…（如 死倔 / 中毒 / 经验 / 武器）" value="${esc(state.search||'')}">`;
+  const matched=RULE_TABLES.filter(t=>{
+    if(!q) return true;
+    const text=(t.title+' '+(t.note||'')+' '+t.headers.join(' ')+' '+t.rows.map(r=>r.join(' ')).join(' ')).toLowerCase();
+    return text.includes(q);
+  });
+  html+=`<div class="hint">共 ${RULE_TABLES.length} 张表，匹配 ${matched.length} 张</div>`;
+  for(const t of matched){
+    const open = q ? true : false;
+    html+=`<details ${open?'open':''}><summary>${esc(t.title)}</summary><div class="body">`;
+    if(t.note) html+=`<div class="note">${esc(t.note)}</div>`;
+    html+=`<div style="overflow-x:auto"><table><tr>${t.headers.map(h=>`<th>${esc(h)}</th>`).join('')}</tr>`;
+    for(const r of t.rows){
+      html+=`<tr>${r.map(c=>{
+        let s=esc(c);
+        if(q){ const re=new RegExp('('+q.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+')','gi'); s=s.replace(re,'<mark>$1</mark>'); }
+        return `<td>${s}</td>`;
+      }).join('')}</tr>`;
+    }
+    html+=`</table></div></div></details>`;
+  }
+  view.innerHTML=html;
+  const inp=document.getElementById('search');
+  inp.addEventListener('input', e=>{ state.search=e.target.value; renderLookup(); saveCurrent(); });
+}
+
+/* ----- 随机 ----- */
+function renderRandom(){
+  let html='';
+  html+=`<div class="card"><h3>开局武器随机</h3>
+    <div class="row"><label>角色</label><select id="r-role">${Object.entries(ROLES).map(([k,v])=>`<option value="${k}">${v.name}（${v.type}）</option>`).join('')}</select>
+    <button class="btn" id="r-roll">随机</button></div>
+    <div id="r-out"></div></div>`;
+  html+=`<div class="card"><h3>技能抽取（3/6/9 级各 1）</h3>
+    <div class="row"><label>角色</label><select id="s-role">${Object.entries(ROLES).map(([k,v])=>`<option value="${k}">${v.name}</option>`).join('')}</select>
+    <button class="btn" id="s-roll">抽取</button></div>
+    <div id="s-out"></div></div>`;
+  html+=`<div class="card"><h3>经验计算</h3>
+    <div class="row"><label>当前级</label><select id="e-from">${Array.from({length:9},(_,i)=>`<option value="${i+1}">${i+1}</option>`).join('')}</select>
+    <label>目标级</label><select id="e-to">${Array.from({length:9},(_,i)=>`<option value="${i+2}" ${i===0?'selected':''}>${i+2}</option>`).join('')}</select>
+    <button class="btn" id="e-calc">计算</button></div>
+    <div id="e-out"></div></div>`;
+  html+=`<div class="card"><h3>伤害速算（简化）</h3>
+    <div class="note">未含全部特性/效果/暴击修正，仅供快速估算。</div>
+    <div class="row"><label>基础攻击</label><input type="number" id="d-atk" value="10">
+    <label>倍率%</label><input type="number" id="d-mul" value="100">
+    <label>暴击%</label><input type="number" id="d-crit" value="0">
+    <label>暴伤%</label><input type="number" id="d-critd" value="60">
+    <button class="btn" id="d-calc">算</button></div>
+    <div id="d-out"></div></div>`;
+  view.innerHTML=html;
+
+  document.getElementById('r-roll').onclick=()=>{
+    const role=+document.getElementById('r-role').value;
+    const w=rollWeaponForRole(role);
+    let out=`<div class="result"><div><b>${w.name}</b> <span class="tag ${w.quality}">${w.quality}</span> 攻击 ${w.atk}</div>`;
+    if(w.trait) out+=`<div>特性：<span class="tag">${w.trait.name} ${w.trait.value}</span></div>`;
+    if(w.effects.length) out+=`<div>效果：${w.effects.map(e=>`<span class="tag">${e.name} ${e.value}</span>`).join(' ')}</div>`;
+    else out+=`<div style="color:#777">无效果</div>`;
+    if(w.quality==='SSR') out+=`<div class="hint">SSR 条数按表10注记"两条效果"推断（原文 SSR 行缺失）</div>`;
+    out+=`</div>`;
+    document.getElementById('r-out').innerHTML=out;
+  };
+  document.getElementById('s-roll').onclick=()=>{
+    const role=+document.getElementById('s-role').value;
+    const sk=rollSkillsForRole(role);
+    document.getElementById('s-out').innerHTML=
